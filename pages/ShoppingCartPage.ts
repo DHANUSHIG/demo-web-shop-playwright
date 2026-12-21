@@ -46,6 +46,7 @@ export class ShoppingCartPage {
 
     async clearCart() {
         await this.Clickcart();
+        await this.EmptyCartMesssage.or(this.updateCartButton).first().waitFor({ state: 'visible' });
         if (await this.isCartEmpty()) {
             return;
         }
@@ -54,5 +55,6 @@ export class ShoppingCartPage {
             await this.removeCheckboxes.nth(i).check();
         }
         await this.updateCartButton.click();
+        await this.EmptyCartMesssage.waitFor({ state: 'visible' });
     }
 }

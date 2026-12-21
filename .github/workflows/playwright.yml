@@ -8,8 +8,13 @@ on:
 
 jobs:
   test:
-    timeout-minutes: 60
+    name: Playwright (${{ matrix.browser }})
+    timeout-minutes: 20
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
 
     steps:
       - uses: actions/checkout@v4
@@ -22,24 +27,24 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Install Playwright ${{ matrix.browser }}
+        run: npx playwright install --with-deps ${{ matrix.browser }}
 
-      - name: Run Playwright tests
-        run: npx playwright test
+      - name: Run Playwright tests (${{ matrix.browser }})
+        run: npx playwright test --project=${{ matrix.browser }}
 
-      - name: Upload Playwright report
+      - name: Upload Playwright report (${{ matrix.browser }})
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.browser }}
           path: playwright-report/
           retention-days: 10
 
-      - name: Upload execution logs
+      - name: Upload execution logs (${{ matrix.browser }})
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: execution-logs
+          name: execution-logs-${{ matrix.browser }}
           path: logs/
           retention-days: 10

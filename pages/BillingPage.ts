@@ -49,7 +49,10 @@ export class BillingPage {
     }
 
     async ClickNewAddress(address: string) {
-        await this.NewAddress.selectOption(address);
+        await this.NewAddress.or(this.firstName).first().waitFor({ state: 'visible' });
+        if (await this.NewAddress.isVisible()) {
+            await this.NewAddress.selectOption(address);
+        }
     }
 
     async fillBillingAddress() {

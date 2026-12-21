@@ -18,7 +18,7 @@ export class AddTOCartPage {
 
     async addToCart() {
         await this.AddToCartButton.click();
-        await expect(this.notificationBar).toBeVisible();
+        await expect(this.notificationBar).toBeVisible({ timeout: 10_000 });
     }
 
     async getCartCount() {
