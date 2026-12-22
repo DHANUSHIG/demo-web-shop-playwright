@@ -1,0 +1,19 @@
+services:
+  playwright:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: demo-webshop-playwright:1.61.1
+    # Recommended by Playwright to prevent Chromium shared-memory crashes & zombie processes
+    ipc: host
+    init: true
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      CI: "true"
+      LOG_LEVEL: "info"
+    volumes:
+      - ./playwright-report:/app/playwright-report
+      - ./test-results:/app/test-results
+      - ./logs:/app/logs

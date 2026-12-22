@@ -5,12 +5,19 @@ on:
     branches: [main, master, ai-testing-improvement]
   pull_request:
     branches: [main, master, ai-testing-improvement]
+  workflow_dispatch:
+  schedule:
+    # Nightly cross-browser regression run at 02:00 UTC
+    - cron: '0 2 * * *'
 
 jobs:
   test:
     name: Playwright (${{ matrix.browser }})
     timeout-minutes: 20
     runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.61.1-noble
+      options: --ipc=host --init
     strategy:
       fail-fast: false
       matrix:
@@ -19,27 +26,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: lts/*
-          cache: npm
-
       - name: Install dependencies
         run: npm ci
 
-      - name: Install Playwright ${{ matrix.browser }}
-        run: npx playwright install --with-deps ${{ matrix.browser }}
-
       - name: Run Playwright tests (${{ matrix.browser }})
+        env:
+          BASE_URL: ${{ vars.BASE_URL || 'https://demowebshop.tricentis.com' }}
+          VALID_EMAIL: ${{ secrets.VALID_EMAIL }}
+          VALID_PASSWORD: ${{ secrets.VALID_PASSWORD }}
+          LOG_LEVEL: info
+          USE_BLOB_REPORT: 'true'
         run: npx playwright test --project=${{ matrix.browser }}
 
-      - name: Upload Playwright report (${{ matrix.browser }})
+      - name: Upload blob report (${{ matrix.browser }})
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: playwright-report-${{ matrix.browser }}
-          path: playwright-report/
-          retention-days: 10
+          name: blob-report-${{ matrix.browser }}
+          path: blob-report/
+          retention-days: 3
 
       - name: Upload execution logs (${{ matrix.browser }})
         uses: actions/upload-artifact@v4
@@ -47,4 +52,35 @@ jobs:
         with:
           name: execution-logs-${{ matrix.browser }}
           path: logs/
+          retention-days: 10
+
+  merge-reports:
+    name: Merge Cross-Browser HTML Report
+    if: always()
+    needs: [test]
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.61.1-noble
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download all blob reports
+        uses: actions/download-artifact@v4
+        with:
+          path: all-blob-reports
+          pattern: blob-report-*
+          merge-multiple: true
+
+      - name: Merge into unified HTML report
+        run: npx playwright merge-reports --reporter html ./all-blob-reports
+
+      - name: Upload unified Playwright HTML report
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
           retention-days: 10

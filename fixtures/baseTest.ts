@@ -60,7 +60,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
                     password,
                     password
                 );
-                await expect(page.getByText('Your registration completed')).toBeVisible();
+                await expect(page.getByText('Your registration completed')).toBeVisible({ timeout: 15_000 });
                 workerLogger.info(
                     { event: 'WORKER_ACCOUNT_READY' },
                     `Isolated account ready for worker ${workerInfo.workerIndex}`
