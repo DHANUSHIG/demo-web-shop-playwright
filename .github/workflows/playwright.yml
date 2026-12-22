@@ -31,6 +31,7 @@ jobs:
 
       - name: Run Playwright tests (${{ matrix.browser }})
         env:
+          HOME: /root
           BASE_URL: ${{ vars.BASE_URL || 'https://demowebshop.tricentis.com' }}
           VALID_EMAIL: ${{ secrets.VALID_EMAIL }}
           VALID_PASSWORD: ${{ secrets.VALID_PASSWORD }}
