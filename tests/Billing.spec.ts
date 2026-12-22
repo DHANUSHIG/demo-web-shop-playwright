@@ -11,7 +11,7 @@ test("Valid Billing Address", async ({page,
 }) => {
 
     // Clear Cart
-   // await shoppingcartPage.clearCart();
+    await shoppingcartPage.clearCart();
 
     // Search Product
     await searchPage.searchProduct("Smartphone")

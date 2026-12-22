@@ -3,11 +3,12 @@
 [![Playwright Tests](https://github.com/dhanush-ig/Demo_WebShop_Playwright_frameWork/actions/workflows/playwright.yml/badge.svg)](https://github.com/dhanush-ig/Demo_WebShop_Playwright_frameWork/actions)
 ![Playwright Version](https://img.shields.io/badge/playwright-v1.61.1-green.svg)
 ![TypeScript](https://img.shields.io/badge/typescript-strict-blue.svg)
+![Docker](https://img.shields.io/badge/docker-ready-2496ED.svg)
 ![Node Version](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)
 
-An enterprise-grade, end-to-end test automation framework built with **Playwright** and **TypeScript** for the [Tricentis Demo Web Shop](https://demowebshop.tricentis.com/). 
+An end-to-end, cross-browser test automation framework built with **Playwright**, **TypeScript**, **Docker**, and **GitHub Actions** for the [Tricentis Demo Web Shop](https://demowebshop.tricentis.com/).
 
-Designed following modern test engineering best practices, this framework features a robust **Page Object Model (POM)**, **custom dependency-injection fixtures**, **parameterized data-driven testing (DDT)**, **Pino structured runtime logging**, **automatic failure screenshots and traces**, and an optimized **GitHub Actions CI/CD** pipeline.
+Designed around real-world QA engineering practices, this framework features a **Page Object Model (POM)**, **custom dependency-injection fixtures**, **worker-scoped account isolation for safe parallel execution**, **parameterized data-driven testing (DDT)**, **Pino structured runtime logging**, **environment-based secret management**, **Dockerized execution**, and a **containerized 3-browser CI/CD matrix** with a **unified merged HTML report**.
 
 ---
 
@@ -17,12 +18,13 @@ Designed following modern test engineering best practices, this framework featur
 - [Technology Stack](#technology-stack)
 - [Framework Architecture & Folder Structure](#framework-architecture--folder-structure)
 - [Features and Test Scenarios](#features-and-test-scenarios)
+- [Cross-Browser & Parallel Execution](#cross-browser--parallel-execution)
 - [Page Object Model Implementation](#page-object-model-implementation)
-- [Test Data Management](#test-data-management)
-- [Configuration and Custom Fixtures](#configuration-and-custom-fixtures)
+- [Configuration, Secrets & Test Data Management](#configuration-secrets--test-data-management)
 - [Runtime Logging (Pino)](#runtime-logging-pino)
 - [Installation and Prerequisites](#installation-and-prerequisites)
 - [Test Execution Guide](#test-execution-guide)
+- [Docker Execution Guide](#docker-execution-guide)
 - [CI/CD Integration (GitHub Actions)](#cicd-integration-github-actions)
 - [Reporting, Screenshots & Traces](#reporting-screenshots--traces)
 - [Project Highlights for Recruiters](#project-highlights-for-recruiters)
@@ -32,10 +34,10 @@ Designed following modern test engineering best practices, this framework featur
 
 ## Project Objectives
 
-1. **Production-Ready Quality Engineering:** Implement a modular, maintainable automation framework following strict clean-code principles, decoupled business logic, and web-first auto-retrying assertions.
-2. **Elimination of Flakiness:** Eradicate arbitrary sleeps (`page.waitForTimeout()`) and fragile selectors in favor of accessible locators (`getByRole`, `getByText`, deterministic attribute selectors) and asynchronous state synchronization.
-3. **Comprehensive E-Commerce Coverage:** Validate critical customer journeys including user authentication, registration validations, catalog search, browser dialog handling, cart manipulation, pricing recalculations, and checkout compliance.
-4. **Actionable Observability:** Combine Playwright HTML reporting, failure screenshots, trace recordings, and high-performance **Pino** structured logging for rapid triage in both local and CI environments.
+1. **Production-Style Quality Engineering:** Modular, maintainable automation framework built on POM, strict TypeScript configuration, decoupled business logic, and web-first auto-retrying assertions.
+2. **True Parallel Cross-Browser Reliability:** Execute all **18 scenarios across Chromium, Firefox, and WebKit (54 total runs)** without server-side cart collisions using worker-scoped dynamic test accounts.
+3. **Environment Parity with Docker:** Guarantee identical execution across local machines and GitHub Actions using the official Microsoft Playwright Docker image (`v1.61.1-noble`).
+4. **Actionable Observability & Security:** Pair Playwright HTML reports, failure screenshots, and traces with **Pino** structured logs (with credential redaction) and zero hardcoded credentials.
 
 ---
 
@@ -43,270 +45,226 @@ Designed following modern test engineering best practices, this framework featur
 
 | Layer | Tool / Technology | Purpose |
 | :--- | :--- | :--- |
-| **Core Framework** | [Playwright Test](https://playwright.dev/) (`^1.61.1`) | Cross-browser end-to-end automation engine |
-| **Language** | [TypeScript](https://www.typescriptlang.org/) (`strict: true`) | Compile-time safety, autocompletion, and strongly typed POMs |
-| **Runtime Environment** | Node.js (LTS `>=18`) | Execution platform |
-| **Design Pattern** | Page Object Model (POM) + Custom Fixtures | UI element encapsulation and dependency injection |
-| **Logging Library** | [Pino](https://github.com/pinojs/pino) (`^10.4.0`) + [pino-pretty](https://github.com/pinojs/pino-pretty) | Multi-stream structured NDJSON logging and formatted console logs |
-| **Continuous Integration**| GitHub Actions | Automated regression pipeline on push and pull requests |
-| **Reporting & Triage** | Playwright HTML Reporter, Screenshots, Traces | Post-execution artifacts and visual debugging |
+| **Core Framework** | [Playwright Test](https://playwright.dev/) (`1.61.1`) | Cross-browser end-to-end automation engine |
+| **Language** | [TypeScript](https://www.typescriptlang.org/) (`strict: true`) | Compile-time safety and strongly typed POMs/fixtures |
+| **Runtime** | Node.js (LTS `>=18`) | Execution platform |
+| **Design Pattern** | Page Object Model + DI Fixtures | UI encapsulation, worker isolation, and lifecycle hooks |
+| **Logging** | [Pino](https://github.com/pinojs/pino) (`^10.4.0`) + [pino-pretty](https://github.com/pinojs/pino-pretty) | Multi-stream structured NDJSON logging with secret redaction |
+| **Containerization** | Docker & Docker Compose (`mcr.microsoft.com/playwright:v1.61.1-noble`) | Reproducible cross-browser runtime with mounted artifacts |
+| **CI/CD** | GitHub Actions | Containerized 3-browser matrix, Secrets, nightly schedule & merged HTML report |
 
 ---
 
 ## Framework Architecture & Folder Structure
 
-```
+```text
 Demo_WebShop_Playwright_frameWork/
 ├── .github/
 │   └── workflows/
-│       └── playwright.yml         # GitHub Actions CI workflow (npm caching, Chromium-only setup)
+│       └── playwright.yml          # Containerized 3-browser matrix + merge-reports job
 ├── config/
-│   └── ConfigReader.ts            # Environment endpoints and default test credentials
+│   └── ConfigReader.ts             # Zero-dependency .env loader & env-var getters
 ├── fixtures/
-│   └── baseTest.ts                # Custom Playwright test fixture (POM injection, auto-logging, auth)
-├── logs/                          # Generated runtime execution logs (*.log ignored in git)
-├── pages/                         # Page Object Model class definitions
-│   ├── AddTOCartPage.ts           # Product details cart interactions & notification sync
-│   ├── BillingPage.ts             # Checkout accordion billing & address inputs
-│   ├── CheckoutPage.ts            # Terms of service verification and checkout initiation
-│   ├── LoginPage.ts               # Login form fields, buttons, and error locators
-│   ├── ProductDetailsPage.ts      # Product details verification (title, price, stock)
-│   ├── RegisterPage.ts            # Registration form elements and field validation errors
-│   ├── SearchPage.ts              # Global search input, search button, and result locators
-│   └── ShoppingCartPage.ts        # Cart table actions, item removal, quantity editing & totals
+│   └── baseTest.ts                 # Custom fixtures: workerAccount, logger, login, POMs
+├── logs/                           # Runtime NDJSON execution logs (gitignored)
+├── pages/                          # Page Object Model classes
+│   ├── AddTOCartPage.ts            # Cart add action & AJAX notification synchronization
+│   ├── BillingPage.ts              # Billing address inputs & fresh-account dropdown handling
+│   ├── CheckoutPage.ts             # Terms of Service checkbox, warning modal & checkout nav
+│   ├── LoginPage.ts                # Login form locators and actions
+│   ├── ProductDetailsPage.ts       # Product details navigation and verification
+│   ├── RegisterPage.ts             # Registration form and validation error locators
+│   ├── SearchPage.ts               # Search input, button, and result locators
+│   └── ShoppingCartPage.ts         # Cart clearing, item removal, qty update & totals
 ├── testdata/
-│   └── logindata.ts               # Strongly typed dataset for data-driven login scenarios
-├── tests/                         # Test specifications (18 automated scenarios across 9 files)
-│   ├── Billing.spec.ts            # Billing address submission and step progression
-│   ├── Checkout.spec.ts           # Checkout navigation and Terms of Service rejection check
-│   ├── EmptyShopingCart.spec.ts   # Cart cleanup and empty state validation
-│   ├── Login.spec.ts              # Positive smoke authentication test
-│   ├── LoginDDT.spec.ts           # Parameterized data-driven login test suite (3 scenarios)
-│   ├── Register.spec.ts           # Registration positive & negative validation suite (4 scenarios)
-│   ├── Search.spec.ts             # Valid search, invalid search, and empty dialog alert (3 scenarios)
-│   ├── VerifyAddTocart.spec.ts    # Cart count increment and quantity price recalculation (2 scenarios)
+│   └── logindata.ts                # Strongly typed DDT dataset referencing config getters
+├── tests/                          # 18 scenarios × 3 browsers = 54 automated executions
+│   ├── Billing.spec.ts             # Billing address submission and accordion progression
+│   ├── Checkout.spec.ts            # Checkout navigation & Terms of Service rejection modal
+│   ├── EmptyShopingCart.spec.ts    # Full cart cleanup and empty-state assertion
+│   ├── Login.spec.ts               # Positive smoke authentication test
+│   ├── LoginDDT.spec.ts            # Parameterized DDT login suite (3 independent tests)
+│   ├── Register.spec.ts            # Positive & negative registration validations (4 tests)
+│   ├── Search.spec.ts              # Valid, invalid & empty-input alert dialog (3 tests)
+│   ├── VerifyAddTocart.spec.ts     # Cart badge increment & subtotal recalculation (2 tests)
 │   └── VerifyProductDetails.spec.ts # Product details verification
 ├── utils/
-│   ├── Logger.ts                  # Reusable Pino multi-stream logger with sensitive data redaction
-│   └── RandomData.ts              # Dynamic string and randomized email generation utility
-├── .gitignore                     # Git exclusion rules (node_modules, reports, logs, .env)
-├── package.json                   # Dependencies and npm scripts
-├── playwright.config.ts           # Global Playwright configuration
-└── tsconfig.json                  # TypeScript compiler settings
+│   ├── Logger.ts                   # Pino multi-stream logger with credential redaction
+│   └── RandomData.ts               # Random string and email generator
+├── .dockerignore                   # Keeps Docker build context clean and secret-free
+├── .env.example                    # Template for required environment variables
+├── .gitignore                      # Excludes node_modules, reports, logs, .env
+├── Dockerfile                      # Official Playwright v1.61.1-noble container image
+├── docker-compose.yml              # One-command run with ipc: host, init & volume mounts
+├── package.json                    # Dependencies and browser-specific npm scripts
+├── playwright.config.ts            # Cross-browser projects, timeouts, blob/html reporter
+└── tsconfig.json                   # TypeScript strict configuration
 ```
 
 ---
 
 ## Features and Test Scenarios
 
-The suite currently contains **18 automated test cases across 9 test files**:
+The suite contains **18 unique test cases across 9 spec files**, executed across **3 browsers** (**54 total runs**):
 
-### 1. Authentication & Session Management
-- **Positive Smoke Login (`tests/Login.spec.ts`):** Verifies successful login using valid credentials and confirms the presence of the "Log out" button.
-- **Data-Driven Login Suite (`tests/LoginDDT.spec.ts`):** Dynamically generated independent tests validating:
-  - *Valid credentials:* Validates successful login and user session.
-  - *Invalid credentials:* Validates rejection with `"Login was unsuccessful. Please correct the errors and try again."`.
-  - *Empty credentials:* Validates failure handling and error banner display in fresh isolated page contexts.
+- **Authentication (`Login.spec.ts`, `LoginDDT.spec.ts`):** Smoke login plus parameterized DDT tests for valid, invalid, and empty credentials (each runs as an isolated Playwright test).
+- **Registration (`Register.spec.ts`):** Unique-data registration, duplicate email rejection, password confirmation mismatch, and empty-form required-field validations.
+- **Catalog Search (`Search.spec.ts`):** Existing product search, non-existent product search, and native browser alert dialog verification (`"Please enter some search keyword"`).
+- **Product Details & Cart (`VerifyProductDetails.spec.ts`, `VerifyAddTocart.spec.ts`, `EmptyShopingCart.spec.ts`):** PDP details validation, cart count update, line subtotal/order total recalculation (`$100.00` → `$200.00`), and full cart cleanup.
+- **Checkout & Billing (`Checkout.spec.ts`, `Billing.spec.ts`):** Checkout navigation, Terms of Service rejection modal validation, and billing/shipping accordion progression.
 
-### 2. User Registration
-- **Successful Registration (`tests/Register.spec.ts`):** Uses `RandomData` to generate unique customer names and emails, completing the registration flow and asserting `"Your registration completed"`.
-- **Duplicate Email Rejection (`tests/Register.spec.ts`):** Re-attempts registration with an existing email and asserts the summary validation message `"The specified email already exists"`.
-- **Password Mismatch Validation (`tests/Register.spec.ts`):** Supplies mismatched passwords and asserts the inline error `"The password and confirmation password do not match."`.
-- **Required Fields Validation (`tests/Register.spec.ts`):** Submits an empty registration form and asserts field-level error messages for First Name, Last Name, Email, and Password.
+---
 
-### 3. Catalog Search & Event Handling
-- **Existing Product Search (`tests/Search.spec.ts`):** Searches for `"phone"` and asserts product visibility in the search gallery.
-- **Non-Existent Product Search (`tests/Search.spec.ts`):** Searches for `"invalidproduct"` and asserts `"No products were found that matched your criteria."`.
-- **Empty Search Input (`tests/Search.spec.ts`):** Validates client-side event handling by attaching a Playwright dialog listener to capture and verify the JavaScript alert: `"Please enter some search keyword"`.
+## Cross-Browser & Parallel Execution
 
-### 4. Shopping Cart & Calculations
-- **Cart Badge Quantity (`tests/VerifyAddTocart.spec.ts`):** Verifies that adding an item increments the header cart badge count.
-- **Subtotal & Total Recalculation (`tests/VerifyAddTocart.spec.ts`):** Updates an item quantity from `1` to `2` in `/cart`, clicks "Update shopping cart", and asserts that both line `.product-subtotal` and `.order-total` accurately recalculate to `$200.00`.
-- **Empty Shopping Cart (`tests/EmptyShopingCart.spec.ts`):** Programmatically selects all items in the cart table, updates them, and asserts `"Your Shopping Cart is empty!"`.
+Playwright distributes **individual tests** (`fullyParallel: true`) across parallel **worker processes** across **Chromium**, **Firefox**, and **WebKit**.
 
-### 5. Checkout & Billing Progression
-- **Navigation to Checkout (`tests/Checkout.spec.ts`):** Adds a product, opens the cart, accepts the Terms of Service, and verifies navigation to the checkout page.
-- **Terms of Service Compliance Gate (`tests/Checkout.spec.ts`):** Attempts to initiate checkout without checking the Terms of Service box, asserting that the warning modal appears with `"Please accept the terms of service before the next step."`.
-- **Billing Address Progression (`tests/Billing.spec.ts`):** Completes checkout Step 1 (Billing Address) and Step 2 (Shipping Address) and verifies seamless accordion progression to Step 3 (`#opc-shipping_method`).
+- **Solving Server-Side Cart Collisions:** Playwright isolates browser cookies/storage per test, but Demo Web Shop shares shopping carts per user account on the server. The `workerAccount` fixture in [`fixtures/baseTest.ts`](fixtures/baseTest.ts) registers **one unique account per worker** (`scope: 'worker'`) and reuses it across tests on that worker — enabling true parallel execution across all 3 browsers with zero collisions.
+- **Concurrency Limits:** Configured with `workers: process.env.CI ? 2 : 3` to stay fast without overwhelming the public demo server.
+- **Resilient Cross-Browser Sync:** `ShoppingCartPage.clearCart()` waits for either the empty-cart message or the update button before checking visibility (preventing a Firefox navigation race condition caught during parallel testing), and `workerAccount` uses a `15s` confirmation timeout (preventing a WebKit container render flake caught via Pino logs).
 
 ---
 
 ## Page Object Model Implementation
 
-Every page has a corresponding class in `pages/` that strictly encapsulates:
-1. **Private/Readonly Locators:** Using accessible queries (`page.getByRole`, `page.getByText`) and reliable ID/attribute selectors.
-2. **Action Methods:** Atomic user actions (e.g. `login()`, `searchProduct()`, `clearCart()`).
-3. **Decoupled Assertions:** Assertions remain in test specifications (`tests/*.spec.ts`) to maintain clear separation between page structure and test intent.
+- Each class in `pages/` encapsulates **readonly locators** (preferring accessible `getByRole` / `getByText` and deterministic attributes) and **atomic action methods**.
+- Business assertions stay in `tests/*.spec.ts` wherever practical.
+- `fixtures/baseTest.ts` injects page objects, `login`, `workerAccount`, and a test-scoped `logger` via Playwright dependency injection.
 
 ---
 
-## Test Data Management
+## Configuration, Secrets & Test Data Management
 
-- **Strongly Typed Data (`testdata/logindata.ts`):** Configured with TypeScript interfaces (`LoginDataRecord`) to guarantee type safety:
-  ```typescript
-  export interface LoginDataRecord {
-      scenario: string;
-      Email: string;
-      Password: string;
-      expectedResult: "Pass" | "Fail";
-  }
-  ```
-- **Dynamic Data Generation (`utils/RandomData.ts`):** Generates random character strings and unique emails on demand (`generateRandomEmail()`), preventing test collisions during registration runs.
-- **Configuration Reader (`config/ConfigReader.ts`):** Centralizes application URLs and default credentials.
-
----
-
-## Configuration and Custom Fixtures
-
-### Custom Test Fixture (`fixtures/baseTest.ts`)
-The framework leverages Playwright's **Dependency Injection** system instead of repetitive `beforeEach` hooks:
-- **POM Injection:** Automatically instantiates and injects `searchPage`, `productDetailsPage`, `addToCartPage`, `shoppingcartPage`, `checkoutpage`, and `billingPage` directly into tests that request them.
-- **Reusable Authentication (`login`):** An on-demand fixture that logs in with valid credentials only for tests that require an authenticated session.
-- **Auto-Logging Fixture (`logger`):** Runs automatically for every test, attaching test titles, file basenames, and worker indices to logs.
-
-### Global Configuration (`playwright.config.ts`)
-- **Parallel Execution:** `fullyParallel: true` enabled.
-- **Worker Management:** Configured to run `workers: 1` in CI environments to prevent server-side account cart collisions, while leveraging multi-core parallel execution locally.
-- **Automatic Failure Artifacts:** `screenshot: 'only-on-failure'` and `trace: 'on-first-retry'`.
-- **Silent Report Generation:** Configured with `[['html', { open: 'never' }]]` for headless and CI compatibility.
+- **No Hardcoded Credentials:** [`config/ConfigReader.ts`](config/ConfigReader.ts) loads `BASE_URL`, `VALID_EMAIL`, and `VALID_PASSWORD` from `process.env` (with a lightweight built-in `.env` loader for local runs). Lazy getters ensure tests that don't require pre-existing credentials (or `npx playwright test --list`) don't fail unnecessarily.
+- **Safe Data-Driven Credentials:** [`testdata/logindata.ts`](testdata/logindata.ts) references `config.validEmail` and `config.validPassword` via getters alongside invalid/empty negative cases.
+- **Local Setup:** Copy `.env.example` to `.env` (gitignored) and populate your Demo Web Shop test account credentials.
+- **CI Setup:** Configure `VALID_EMAIL` and `VALID_PASSWORD` under **GitHub Repo → Settings → Secrets and variables → Actions** (and optionally `BASE_URL` as a Repository Variable).
 
 ---
 
 ## Runtime Logging (Pino)
 
-Integrated with **Pino** to provide structured, multi-stream logging without cluttering Playwright's built-in reports:
+Implemented in [`utils/Logger.ts`](utils/Logger.ts) and wired automatically in [`fixtures/baseTest.ts`](fixtures/baseTest.ts):
 
-1. **Console Stream:** Formatted with `pino-pretty` for human readability during local debugging.
-2. **File Stream (`logs/test-execution.log`):** Machine-readable NDJSON logs capturing event types (`TEST_START`, `NAVIGATE`, `AUTH`, `TEST_PASSED`, `TEST_FAILED`), durations, and worker details.
-3. **Sensitive Data Redaction:** Automatically masks fields matching `password`, `confirmPassword`, and `token` as `***REDACTED***`.
-4. **Environment-Driven Levels:** Configurable via `LOG_LEVEL` (`debug` locally, `info` on CI).
+- **Dual Output:** `pino-pretty` formatted console logs locally, raw NDJSON stdout in CI/Docker, and persistent append-only file logs at `logs/test-execution.log`.
+- **Automatic Context:** Tags every entry with `test`, `file`, `project` (`chromium`/`firefox`/`webkit`), `worker`, `event` (`TEST_START`, `AUTH_SUCCESS`, `TEST_PASSED`, `TEST_FAILED`), and `durationMs`.
+- **Secret Redaction:** Automatically masks `password`, `confirmPassword`, `token`, and `authorization` as `***REDACTED***`.
+- **Configurable Level:** Controlled via `LOG_LEVEL` (`debug` locally, `info` in CI/Docker).
 
 ---
 
 ## Installation and Prerequisites
 
-### Prerequisites
-- **Node.js:** `>=18.x` installed ([Download Node.js](https://nodejs.org/))
-- **npm:** Package manager bundled with Node.js
-- **Git:** Version control
+- **Node.js** `>=18.x`, **npm**, **Git** (and **Docker Desktop** if running containerized)
 
-### Setup Instructions
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/dhanush-ig/Demo_WebShop_Playwright_frameWork.git
-   cd Demo_WebShop_Playwright_frameWork
-   ```
-2. **Install project dependencies:**
-   ```bash
-   npm ci
-   ```
-3. **Install Playwright Chromium browser binary:**
-   ```bash
-   npx playwright install --with-deps chromium
-   ```
+```bash
+git clone https://github.com/dhanush-ig/Demo_WebShop_Playwright_frameWork.git
+cd Demo_WebShop_Playwright_frameWork
+
+# Install dependencies
+npm ci
+
+# Install Chromium, Firefox, and WebKit binaries + OS dependencies
+npx playwright install --with-deps
+
+# Configure local environment variables
+cp .env.example .env   # PowerShell: Copy-Item .env.example .env
+# Then edit .env with your Demo Web Shop test account credentials
+```
 
 ---
 
 ## Test Execution Guide
 
-Standard npm scripts are configured in `package.json`:
-
-### Run Full Test Suite (Headless)
 ```bash
+# Run all 54 tests across Chromium, Firefox, and WebKit in parallel
 npm test
-```
-*(Runs all 18 tests headlessly across parallel workers).*
 
-### Run Tests in Headed Mode (Browser Visible)
-```bash
-npm run test:headed
-```
+# Run a single browser project
+npm run test:chromium
+npm run test:firefox
+npm run test:webkit
 
-### Run Tests in Interactive UI Mode
-```bash
+# Run explicitly with 3 parallel workers
+npm run test:parallel
+
+# Interactive UI / Headed mode
 npm run test:ui
-```
+npm run test:headed
 
-### Run Specific Test Files
-```bash
-npx playwright test tests/Login.spec.ts
-npx playwright test tests/Search.spec.ts
-npx playwright test tests/Register.spec.ts
-```
-
-### Run Tests by Title or Tag
-```bash
+# Run a specific file or scenario
+npx playwright test tests/Checkout.spec.ts
 npx playwright test -g "Terms of service"
-npx playwright test -g "Data Driven Login"
+
+# Open the HTML report
+npm run test:report
 ```
 
-### Control Concurrency (Workers)
+---
+
+## Docker Execution Guide
+
+Requires **Docker Desktop** running locally.
+
 ```bash
-npx playwright test --workers=2
-npx playwright test --workers=1
+# Build the image (first time only; uses mcr.microsoft.com/playwright:v1.61.1-noble)
+docker compose build
+
+# Run all 54 tests (Chromium, Firefox, WebKit) inside Docker
+docker compose up --abort-on-container-exit
+
+# Run a single browser inside Docker
+docker compose run --rm playwright npx playwright test --project=chromium
+docker compose run --rm playwright npx playwright test --project=firefox
+docker compose run --rm playwright npx playwright test --project=webkit
+
+# Open the HTML report generated by Docker on your host machine
+npm run test:report
 ```
+
+`docker-compose.yml` mounts `./playwright-report`, `./test-results`, and `./logs` directly to your host machine and loads `.env` automatically if present.
 
 ---
 
 ## CI/CD Integration (GitHub Actions)
 
-The workflow file is located at [`.github/workflows/playwright.yml`](.github/workflows/playwright.yml).
+Defined in [`.github/workflows/playwright.yml`](.github/workflows/playwright.yml):
 
-### CI Architecture:
-- **Triggers:** Automatically executes on `push` and `pull_request` targeting `main`, `master`, and `ai-testing-improvement`.
-- **Runner:** `ubuntu-latest`.
-- **Performance Optimizations:**
-  - Node module caching via `actions/setup-node@v4` with `cache: 'npm'`.
-  - Targeted browser installation via `npx playwright install --with-deps chromium` (bypasses redundant WebKit and Firefox downloads, cutting CI runtime by >50%).
-- **Deterministic Concurrency:** Automatically sets `workers: 1` on CI to prevent multi-worker database collisions on shared demo accounts.
-- **Artifact Uploads:** Always executes (`if: always()`), uploading:
-  1. `playwright-report/` (HTML report with embedded screenshots and traces)
-  2. `logs/` (Pino runtime execution log files)
+- **Triggers:** `push` & `pull_request` (`main`, `master`, `ai-testing-improvement`), manual **`workflow_dispatch`**, and a nightly **`schedule`** (`0 2 * * *` UTC).
+- **Containerized 3-Browser Matrix:** All 3 jobs (`chromium`, `firefox`, `webkit`) run **in parallel** inside `mcr.microsoft.com/playwright:v1.61.1-noble` (`--ipc=host --init`), eliminating per-run browser downloads and matching local Docker 1:1.
+- **`fail-fast: false`:** All 3 browsers finish even if one fails.
+- **Secrets Injection:** Passes `VALID_EMAIL` and `VALID_PASSWORD` from GitHub Actions Secrets.
+- **Unified Merged HTML Report:** Each matrix job uploads a `blob-report-<browser>` artifact; the `merge-reports` job (`if: always()`) combines all 3 into a **single `playwright-report` artifact** alongside per-browser `execution-logs-<browser>` artifacts.
 
 ---
 
 ## Reporting, Screenshots & Traces
 
-### Viewing the HTML Report
-After any test run, open the interactive Playwright report:
-```bash
-npm run test:report
-```
-
-### Screenshot on Failure
-When any test fails, Playwright captures a viewport screenshot at the exact moment of failure and saves it to:
-```
-test-results/<test-scenario-name>-chromium/test-failed-1.png
-```
-Screenshots are automatically linked inside the HTML report under the **Attachments** section.
-
-### Trace Viewer
-Failed tests automatically collect execution traces (`trace: 'on-first-retry'`). To inspect a recorded trace:
-```bash
-npx playwright show-trace test-results/<test-scenario-name>-chromium/trace.zip
-```
+- **HTML Report:** Configured as `[['html', { open: 'never' }]]` locally and `[['blob'], ['list']]` when `USE_BLOB_REPORT=true` (GitHub Actions). Open with `npm run test:report`.
+- **Failure Screenshots:** `screenshot: 'only-on-failure'` automatically attaches PNGs to failed tests inside the HTML report and `test-results/`.
+- **Traces:** `trace: 'on-first-retry'` records full DOM/network timelines on CI retries. Inspect with:
+  ```bash
+  npx playwright show-trace test-results/<test-folder>/trace.zip
+  ```
 
 ---
 
 ## Project Highlights for Recruiters
 
-- **Zero Arbitrary Sleeps:** 100% reliant on Playwright's auto-retrying web-first assertions and actionability checks.
-- **True Fixture Dependency Injection:** Clean separation of page initialization from test logic; fixtures only run when explicitly requested by a test.
-- **Enterprise-Grade Logging:** Structured logging via Pino with sensitive credential redaction, dual-stream output, and test lifecycle instrumentation.
-- **Defensive Error Testing:** Comprehensive negative testing covering duplicate accounts, password mismatches, missing required fields, and Terms of Service enforcement.
-- **Optimized CI Pipeline:** Implements caching, targeted single-browser installation, and artifact preservation for post-mortem triage.
+- **True Cross-Browser Parallelism:** 54 runs across Chromium, Firefox, and WebKit with worker-scoped dynamic account isolation to eliminate shared-state flakiness.
+- **Zero Arbitrary Sleeps:** Relying strictly on Playwright web-first assertions and deterministic state waits.
+- **Local ↔ CI Parity via Docker:** Official Playwright image matching exact locked version `1.61.1`, paired with `ipc: host` and `init: true`.
+- **Enterprise CI/CD Reporting:** Parallel containerized browser matrix merged into one unified HTML report via Playwright's `blob` reporter and `merge-reports`.
+- **Security & Observability:** Zero hardcoded credentials in source code, GitHub Secrets injection, and Pino NDJSON logging with automatic secret redaction.
 
 ---
 
 ## Future Improvements Roadmap
 
-The following architectural enhancements are planned as future extensions:
-
-- [ ] **Cross-Browser Matrix:** Expand GitHub Actions matrix testing across Firefox and WebKit.
-- [ ] **Multi-User State Storage (`storageState`):** Implement isolated pre-authenticated browser states (`auth.json`) per test worker to allow full parallel execution of cart and checkout tests without shared-account collisions.
-- [ ] **Visual Regression Testing:** Add pixel-by-pixel visual comparisons using Playwright's `expect(page).toHaveScreenshot()`.
-- [ ] **Environment Variable Decoupling:** Move `ConfigReader.ts` hardcoded credentials into a `.env` file managed with `dotenv`.
-- [ ] **AI-Assisted Failure Analysis:** Integrate LLM-driven GitHub Actions step to triage failure traces and post root-cause summaries directly to Pull Request comments.
+- [ ] **TypeScript & Lint CI Gate:** Add `typescript`, ESLint, and Prettier to `devDependencies` with a fast `lint` + `tsc --noEmit` job before browser runs.
+- [ ] **Test Tagging Strategy:** Tag `@smoke` vs `@regression` so PRs run fast smoke checks while nightly runs execute the full 54-test suite.
+- [ ] **Visual & Accessibility Checks:** Add `expect(page).toHaveScreenshot()` and `@axe-core/playwright` audits on key pages.
+- [ ] **AI-Assisted Failure Triage:** Parse failed Pino logs and Playwright error contexts in CI to post concise root-cause summaries on Pull Requests.
 
 ---
 

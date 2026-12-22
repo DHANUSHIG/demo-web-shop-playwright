@@ -1,3 +1,5 @@
+import { config } from '../config/ConfigReader';
+
 export interface LoginDataRecord {
     scenario: string;
     Email: string;
@@ -8,14 +10,18 @@ export interface LoginDataRecord {
 export const Logindata: LoginDataRecord[] = [
     {
         scenario: "Valid credentials",
-        Email: "123#123@gmail.com",
-        Password: "123456#123",
+        get Email() {
+            return config.validEmail;
+        },
+        get Password() {
+            return config.validPassword;
+        },
         expectedResult: "Pass"
     },
     {
         scenario: "Invalid credentials",
-        Email: "456#456@gmail.com",
-        Password: "456789#456",
+        Email: "invalid-user@example.com",
+        Password: "InvalidPassword@123",
         expectedResult: "Fail"
     },
     {
